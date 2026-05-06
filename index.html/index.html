@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KickStream — Watch Live Football</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ── RESET & VARIABLES ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green: #00E676;
+      --green-dim: #00b85a;
+      --red: #FF3D3D;
+      --gold: #FFD600;
+      --bg: #080C10;
+      --bg2: #0D1117;
+      --bg3: #141B24;
+      --card: #111820;
+      --border: rgba(255,255,255,0.07);
+      --text: #E8EDF3;
+      --muted: #637080;
+      --font-head: 'Barlow Condensed', sans-serif;
+      --font-body: 'Barlow', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+    button { cursor: pointer; border: none; background: none; font-family: inherit; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--green-dim); border-radius: 3px; }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 40px;
+      height: 64px;
+      background: linear-gradient(to bottom, rgba(8,12,16,0.98), rgba(8,12,16,0.85));
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.3s;
+    }
+    .nav-logo {
+      font-family: var(--font-head);
+      font-size: 1.7rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: var(--green);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .nav-logo span { color: var(--text); }
+    .nav-links { display: flex; gap: 30px; align-items: center; }
+    .nav-links a { font-weight: 500; font-size: 0.9rem; color: var(--muted); transition: color 0.2s; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-links a.active { color: var(--green); }
+    .nav-cta { display: flex; gap: 12px; align-items: center; }
+    .btn-ghost {
+      padding: 8px 20px; border: 1px solid var(--border); border-radius: 6px;
+      font-weight: 600; font-size: 0.85rem; color: var(--text);
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-ghost:hover { border-color: var(--green); color: var(--green); }
+    .btn-primary {
+      padding: 9px 22px; background: var(--green); border-radius: 6px;
+      font-weight: 700; font-size: 0.85rem; color: #000;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .btn-primary:hover { background: #00ff88; transform: translateY(-1px); }
+
+    .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; }
+    .hamburger span { width: 24px; height: 2px; background: var(--text); border-radius: 2px; transition: 0.3s; }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex; align-items: center;
+      padding: 100px 40px 60px;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 60% 40%, rgba(0,230,118,0.08) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 80% at 80% 70%, rgba(0,100,255,0.05) 0%, transparent 60%),
+        linear-gradient(180deg, #080C10 0%, #0a0f16 100%);
+    }
+    .hero-grid {
+      position: absolute; inset: 0; z-index: 0;
+      background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+    .hero-content { position: relative; z-index: 1; max-width: 650px; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(0,230,118,0.1); border: 1px solid rgba(0,230,118,0.25);
+      padding: 6px 14px; border-radius: 50px; margin-bottom: 24px;
+      font-size: 0.8rem; font-weight: 600; color: var(--green);
+      animation: fadeDown 0.6s ease;
+    }
+    .live-dot { width: 8px; height: 8px; background: var(--red); border-radius: 50%; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
+
+    .hero h1 {
+      font-family: var(--font-head); font-size: clamp(3rem, 8vw, 6rem);
+      font-weight: 900; line-height: 0.95; text-transform: uppercase;
+      letter-spacing: -1px; margin-bottom: 24px;
+      animation: fadeUp 0.7s ease 0.1s both;
+    }
+    .hero h1 em { color: var(--green); font-style: normal; }
+    .hero p {
+      font-size: 1.05rem; color: var(--muted); max-width: 500px; margin-bottom: 36px;
+      animation: fadeUp 0.7s ease 0.2s both;
+    }
+    .hero-btns { display: flex; gap: 16px; flex-wrap: wrap; animation: fadeUp 0.7s ease 0.3s both; }
+    .btn-large {
+      padding: 14px 32px; border-radius: 8px;
+      font-family: var(--font-head); font-size: 1.1rem; font-weight: 700;
+      letter-spacing: 0.5px; text-transform: uppercase; transition: all 0.2s;
+    }
+    .btn-lg-primary { background: var(--green); color: #000; }
+    .btn-lg-primary:hover { background: #00ff88; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,230,118,0.3); }
+    .btn-lg-ghost { border: 1.5px solid rgba(255,255,255,0.2); color: var(--text); }
+    .btn-lg-ghost:hover { border-color: rgba(255,255,255,0.5); transform: translateY(-2px); }
+
+    .hero-stats {
+      display: flex; gap: 40px; margin-top: 56px;
+      animation: fadeUp 0.7s ease 0.4s both;
+    }
+    .hero-stat h3 { font-family: var(--font-head); font-size: 2rem; font-weight: 900; color: var(--green); }
+    .hero-stat p { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+    .hero-mockup {
+      position: absolute; right: -40px; top: 50%; transform: translateY(-50%);
+      width: 55%; max-width: 760px; z-index: 1;
+      animation: fadeLeft 0.9s ease 0.2s both;
+    }
+    .mockup-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; box-shadow: 0 40px 100px rgba(0,0,0,0.6), 0 0 0 1px var(--border);
+    }
+    .mockup-screen {
+      background: #000; aspect-ratio: 16/9; position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .mockup-screen-bg {
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, #1a3a20 0%, #0a1a0e 50%, #000 100%);
+    }
+    .field-lines {
+      position: absolute; inset: 0; opacity: 0.5;
+    }
+    .mockup-score {
+      position: relative; z-index: 1; text-align: center;
+    }
+    .mockup-score .teams {
+      display: flex; align-items: center; gap: 20px;
+      font-family: var(--font-head); font-size: 1.2rem; font-weight: 800; text-transform: uppercase;
+    }
+    .mockup-score .score {
+      font-family: var(--font-head); font-size: 3rem; font-weight: 900; color: var(--green);
+      margin: 4px 0;
+    }
+    .mockup-score .meta { font-size: 0.75rem; color: var(--muted); }
+    .mockup-live-badge {
+      position: absolute; top: 12px; left: 12px;
+      background: var(--red); padding: 4px 10px; border-radius: 4px;
+      font-family: var(--font-head); font-size: 0.8rem; font-weight: 700;
+      display: flex; align-items: center; gap: 5px;
+      animation: flash 2s infinite;
+    }
+    @keyframes flash { 0%,100%{opacity:1} 50%{opacity:0.7} }
+    .mockup-meta {
+      padding: 14px 18px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .mockup-meta span { font-size: 0.8rem; color: var(--muted); }
+    .mockup-viewers { color: var(--green) !important; font-weight: 600; }
+
+    @keyframes fadeUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeLeft { from{opacity:0;transform:translate(40px, -50%)} to{opacity:1;transform:translate(0,-50%)} }
+
+    /* ── TICKER ── */
+    .ticker {
+      background: var(--green); color: #000;
+      padding: 10px 0; overflow: hidden; white-space: nowrap;
+    }
+    .ticker-track {
+      display: inline-flex; gap: 60px;
+      animation: ticker 30s linear infinite;
+    }
+    .ticker-track span { font-family: var(--font-head); font-weight: 700; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; }
+    @keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+    /* ── SECTIONS ── */
+    section { padding: 80px 40px; }
+    .section-header { margin-bottom: 40px; }
+    .section-label {
+      font-family: var(--font-head); font-size: 0.8rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 3px; color: var(--green);
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    }
+    .section-label::after { content: ''; flex: 0 0 30px; height: 1px; background: var(--green); }
+    .section-header h2 {
+      font-family: var(--font-head); font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 900; text-transform: uppercase; line-height: 1;
+    }
+    .section-header p { color: var(--muted); margin-top: 10px; max-width: 500px; }
+
+    /* ── LIVE MATCHES ── */
+    #matches { background: var(--bg2); }
+    .filter-bar {
+      display: flex; gap: 10px; margin-bottom: 30px; flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 7px 18px; border: 1px solid var(--border); border-radius: 50px;
+      font-size: 0.82rem; font-weight: 600; color: var(--muted);
+      transition: all 0.2s; background: transparent;
+    }
+    .filter-btn:hover { border-color: rgba(0,230,118,0.4); color: var(--text); }
+    .filter-btn.active { background: var(--green); border-color: var(--green); color: #000; }
+
+    .matches-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+
+    .match-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; transition: border-color 0.2s, transform 0.2s;
+      cursor: pointer;
+    }
+    .match-card:hover { border-color: rgba(0,230,118,0.35); transform: translateY(-3px); }
+
+    .match-thumb {
+      position: relative; background: #000; aspect-ratio: 16/9;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .match-thumb-bg {
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, #1a3020 0%, #060e08 100%);
+    }
+    .match-field-svg { position: absolute; inset: 0; opacity: 0.3; }
+    .match-score-overlay {
+      position: relative; z-index: 1; text-align: center;
+    }
+    .match-score-overlay .teams-row {
+      display: flex; align-items: center; gap: 16px;
+      font-family: var(--font-head); font-weight: 800; font-size: 1rem; text-transform: uppercase;
+    }
+    .team-badge {
+      width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; background: rgba(255,255,255,0.1);
+    }
+    .match-score-overlay .scoreline {
+      font-family: var(--font-head); font-size: 2.2rem; font-weight: 900; color: #fff; letter-spacing: 4px; margin: 4px 0;
+    }
+    .match-status-badge {
+      position: absolute; top: 10px; right: 10px; z-index: 2;
+      padding: 3px 10px; border-radius: 4px; font-size: 0.72rem; font-weight: 700;
+      font-family: var(--font-head); text-transform: uppercase; letter-spacing: 1px;
+    }
+    .badge-live { background: var(--red); color: #fff; animation: flash 2s infinite; }
+    .badge-upcoming { background: rgba(255,214,0,0.15); color: var(--gold); border: 1px solid rgba(255,214,0,0.3); }
+    .badge-finished { background: rgba(255,255,255,0.08); color: var(--muted); }
+
+    .match-info { padding: 14px 16px; }
+    .match-league {
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1.5px;
+      color: var(--green); font-weight: 600; margin-bottom: 6px;
+    }
+    .match-title {
+      font-family: var(--font-head); font-size: 1.05rem; font-weight: 800;
+      text-transform: uppercase; margin-bottom: 10px;
+    }
+    .match-footer {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .match-time { font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .watch-btn {
+      padding: 6px 16px; background: var(--green); color: #000;
+      border-radius: 6px; font-size: 0.78rem; font-weight: 700;
+      font-family: var(--font-head); letter-spacing: 0.5px;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .watch-btn:hover { background: #00ff88; transform: scale(1.04); }
+    .watch-btn.locked { background: var(--bg3); color: var(--muted); border: 1px solid var(--border); }
+    .watch-btn.locked:hover { border-color: var(--green); color: var(--green); }
+    .viewers-count { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+
+    /* ── PLANS ── */
+    #plans { background: var(--bg); }
+    .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 40px; }
+    .plan-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 32px 28px; transition: border-color 0.2s, transform 0.2s; position: relative;
+    }
+    .plan-card:hover { transform: translateY(-4px); }
+    .plan-card.featured { border-color: var(--green); background: linear-gradient(135deg, #0d1f14, #0a1510); }
+    .plan-badge-top {
+      position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+      background: var(--green); color: #000; padding: 4px 16px; border-radius: 50px;
+      font-family: var(--font-head); font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
+      white-space: nowrap;
+    }
+    .plan-name { font-family: var(--font-head); font-size: 1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); margin-bottom: 12px; }
+    .plan-price { font-family: var(--font-head); font-size: 3rem; font-weight: 900; line-height: 1; margin-bottom: 4px; }
+    .plan-price sup { font-size: 1.2rem; vertical-align: top; margin-top: 10px; display: inline-block; }
+    .plan-price span { font-size: 0.9rem; color: var(--muted); font-family: var(--font-body); font-weight: 400; }
+    .plan-desc { font-size: 0.85rem; color: var(--muted); margin-bottom: 24px; }
+    .plan-features { list-style: none; margin-bottom: 28px; display: flex; flex-direction: column; gap: 10px; }
+    .plan-features li { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; }
+    .plan-features li::before { content: '✓'; color: var(--green); font-weight: 700; font-size: 0.9rem; flex-shrink: 0; }
+    .plan-features li.no::before { content: '✗'; color: var(--muted); }
+    .plan-features li.no { color: var(--muted); }
+    .btn-plan {
+      width: 100%; padding: 13px; border-radius: 8px;
+      font-family: var(--font-head); font-size: 1rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s;
+    }
+    .btn-plan-primary { background: var(--green); color: #000; }
+    .btn-plan-primary:hover { background: #00ff88; box-shadow: 0 6px 24px rgba(0,230,118,0.3); }
+    .btn-plan-ghost { border: 1.5px solid var(--border); color: var(--text); }
+    .btn-plan-ghost:hover { border-color: var(--green); color: var(--green); }
+
+    /* ── LEAGUES ── */
+    #leagues { background: var(--bg2); }
+    .leagues-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+    .league-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 24px 16px; text-align: center; transition: all 0.2s; cursor: pointer;
+    }
+    .league-card:hover { border-color: rgba(0,230,118,0.35); transform: translateY(-3px); }
+    .league-icon { font-size: 2.5rem; margin-bottom: 10px; }
+    .league-name { font-family: var(--font-head); font-size: 0.9rem; font-weight: 800; text-transform: uppercase; margin-bottom: 4px; }
+    .league-count { font-size: 0.75rem; color: var(--muted); }
+
+    /* ── HOW IT WORKS ── */
+    #how { background: var(--bg); }
+    .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 30px; margin-top: 50px; }
+    .step { text-align: center; }
+    .step-num {
+      width: 56px; height: 56px; border-radius: 50%;
+      border: 2px solid var(--green); color: var(--green);
+      font-family: var(--font-head); font-size: 1.4rem; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px; transition: background 0.2s;
+    }
+    .step:hover .step-num { background: var(--green); color: #000; }
+    .step h3 { font-family: var(--font-head); font-size: 1.1rem; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; }
+    .step p { font-size: 0.87rem; color: var(--muted); }
+
+    /* ── WATCH MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 2000;
+      background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+    .modal {
+      background: var(--bg3); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 860px; overflow: hidden;
+      animation: scaleIn 0.3s ease;
+    }
+    @keyframes scaleIn { from{opacity:0;transform:scale(0.95)} to{opacity:1;transform:scale(1)} }
+    .modal-close {
+      position: absolute; top: 16px; right: 20px;
+      font-size: 1.4rem; color: var(--muted); cursor: pointer;
+      width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+      border-radius: 50%; transition: background 0.2s;
+    }
+    .modal-close:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+    .modal-video {
+      background: #000; aspect-ratio: 16/9; width: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative; overflow: hidden;
+    }
+    .modal-video iframe { width: 100%; height: 100%; border: none; }
+    .video-placeholder {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; text-align: center; padding: 40px;
+      background: radial-gradient(ellipse at center, #0d2015 0%, #050c08 100%); width: 100%; height: 100%;
+    }
+    .play-btn-large {
+      width: 72px; height: 72px; background: var(--green); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .play-btn-large:hover { transform: scale(1.1); box-shadow: 0 0 40px rgba(0,230,118,0.4); }
+    .modal-info { padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-match-name { font-family: var(--font-head); font-size: 1.4rem; font-weight: 900; text-transform: uppercase; }
+    .modal-match-meta { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .modal-actions { display: flex; gap: 10px; }
+
+    /* ── PAYMENT MODAL ── */
+    .payment-modal {
+      background: var(--bg3); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 480px; overflow: hidden;
+      animation: scaleIn 0.3s ease; position: relative;
+    }
+    .payment-header {
+      padding: 24px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .payment-header h3 { font-family: var(--font-head); font-size: 1.4rem; font-weight: 900; text-transform: uppercase; }
+    .payment-body { padding: 24px; }
+    .plan-summary {
+      background: rgba(0,230,118,0.07); border: 1px solid rgba(0,230,118,0.2);
+      border-radius: 10px; padding: 16px; margin-bottom: 24px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .plan-summary-name { font-family: var(--font-head); font-size: 1.1rem; font-weight: 800; text-transform: uppercase; }
+    .plan-summary-price { font-family: var(--font-head); font-size: 1.4rem; font-weight: 900; color: var(--green); }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+    .form-group input, .form-group select {
+      width: 100%; padding: 11px 14px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); font-family: var(--font-body); font-size: 0.9rem;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus {
+      outline: none; border-color: var(--green);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card-icons { display: flex; gap: 8px; margin-top: 8px; }
+    .card-icon {
+      background: rgba(255,255,255,0.08); border-radius: 4px;
+      padding: 4px 8px; font-size: 0.7rem; font-weight: 600; color: var(--muted);
+    }
+    .pay-btn {
+      width: 100%; margin-top: 8px; padding: 14px;
+      background: var(--green); color: #000; border-radius: 10px;
+      font-family: var(--font-head); font-size: 1.1rem; font-weight: 900;
+      text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s;
+    }
+    .pay-btn:hover { background: #00ff88; box-shadow: 0 6px 24px rgba(0,230,118,0.3); }
+    .pay-secure { text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: 10px; }
+
+    /* ── LOGIN MODAL ── */
+    .auth-modal {
+      background: var(--bg3); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 420px; padding: 36px;
+      animation: scaleIn 0.3s ease; position: relative;
+    }
+    .auth-modal h3 {
+      font-family: var(--font-head); font-size: 1.8rem; font-weight: 900; text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .auth-modal p { color: var(--muted); font-size: 0.88rem; margin-bottom: 24px; }
+    .auth-modal .form-group input { background: rgba(255,255,255,0.05); }
+    .auth-switch { text-align: center; margin-top: 16px; font-size: 0.85rem; color: var(--muted); }
+    .auth-switch a { color: var(--green); font-weight: 600; }
+    .auth-divider { display: flex; align-items: center; gap: 12px; margin: 16px 0; }
+    .auth-divider::before, .auth-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+    .auth-divider span { font-size: 0.8rem; color: var(--muted); }
+    .social-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .social-btn {
+      padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 0.85rem; font-weight: 600; color: var(--text);
+      transition: border-color 0.2s;
+    }
+    .social-btn:hover { border-color: rgba(255,255,255,0.3); }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 30px; right: 30px; z-index: 3000;
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 20px; display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+      transform: translateY(100px); opacity: 0;
+      transition: transform 0.3s, opacity 0.3s;
+      max-width: 340px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast-icon { font-size: 1.2rem; }
+    .toast-text { font-size: 0.88rem; }
+    .toast-text strong { display: block; font-weight: 700; margin-bottom: 2px; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--bg2); border-top: 1px solid var(--border);
+      padding: 60px 40px 30px;
+    }
+    .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 40px; }
+    .footer-brand .logo { font-family: var(--font-head); font-size: 1.6rem; font-weight: 900; color: var(--green); margin-bottom: 12px; }
+    .footer-brand p { font-size: 0.87rem; color: var(--muted); max-width: 260px; line-height: 1.7; }
+    .footer-col h4 { font-family: var(--font-head); font-size: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; color: var(--text); margin-bottom: 16px; }
+    .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .footer-col ul li a { font-size: 0.85rem; color: var(--muted); transition: color 0.2s; }
+    .footer-col ul li a:hover { color: var(--green); }
+    .footer-bottom {
+      border-top: 1px solid var(--border); padding-top: 24px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: gap;
+    }
+    .footer-bottom p { font-size: 0.8rem; color: var(--muted); }
+    .footer-badges { display: flex; gap: 10px; }
+    .badge-ssl {
+      padding: 5px 12px; border: 1px solid var(--border); border-radius: 50px;
+      font-size: 0.72rem; font-weight: 600; color: var(--muted);
+      display: flex; align-items: center; gap: 5px;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      nav { padding: 0 20px; }
+      .nav-links { display: none; }
+      .hamburger { display: flex; }
+      .nav-links.open {
+        display: flex; flex-direction: column; gap: 20px;
+        position: fixed; top: 64px; left: 0; right: 0;
+        background: var(--bg2); padding: 24px; border-bottom: 1px solid var(--border);
+      }
+      .hero { padding: 100px 20px 60px; }
+      .hero-mockup { display: none; }
+      .hero h1 { font-size: clamp(2.5rem, 12vw, 4rem); }
+      .hero-stats { gap: 24px; }
+      section { padding: 60px 20px; }
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+      .footer-bottom { flex-direction: column; gap: 12px; text-align: center; }
+    }
+    @media (max-width: 560px) {
+      .plans-grid { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr; }
+      .social-btns { grid-template-columns: 1fr; }
+    }
+
+    /* ── USER STATE ── */
+    .user-menu { display: none; align-items: center; gap: 12px; }
+    .user-avatar {
+      width: 34px; height: 34px; border-radius: 50%; background: var(--green);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: #000; font-size: 0.85rem; cursor: pointer;
+    }
+    .user-name { font-size: 0.85rem; font-weight: 600; }
+    .plan-chip {
+      padding: 3px 10px; background: rgba(0,230,118,0.15); border: 1px solid rgba(0,230,118,0.3);
+      border-radius: 50px; font-size: 0.7rem; font-weight: 700; color: var(--green); text-transform: uppercase;
+    }
+
+    /* ── SECTION DIVIDERS ── */
+    .divider { width: 100%; height: 1px; background: var(--border); }
+
+    /* ── TICKER WRAPPER ── */
+    .ticker-inner { display: inline-block; }
+  </style>
+</head>
+<body>
+
+<!-- ══ NAV ══ -->
+<nav id="mainNav">
+  <div class="nav-logo">⚽ <span>Kick</span>Stream</div>
+
+  <div class="nav-links" id="navLinks">
+    <a href="#" class="active" onclick="scrollToSection(event,'hero')">Home</a>
+    <a href="#" onclick="scrollToSection(event,'matches')">Matches</a>
+    <a href="#" onclick="scrollToSection(event,'leagues')">Leagues</a>
+    <a href="#" onclick="scrollToSection(event,'plans')">Pricing</a>
+    <a href="#" onclick="scrollToSection(event,'how')">How It Works</a>
+  </div>
+
+  <div class="nav-cta" id="guestNav">
+    <button class="btn-ghost" onclick="openAuth('login')">Sign In</button>
+    <button class="btn-primary" onclick="openAuth('register')">Get Started</button>
+  </div>
+
+  <div class="user-menu" id="userNav">
+    <div class="plan-chip" id="userPlanChip">Free</div>
+    <div class="user-name" id="userName">You</div>
+    <div class="user-avatar" id="userAvatar" onclick="logout()">U</div>
+  </div>
+
+  <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- ══ HERO ══ -->
+<section class="hero" id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <span class="live-dot"></span>
+      48 Matches Live Right Now
+    </div>
+    <h1>Watch <em>Every</em><br>Goal. Live.</h1>
+    <p>Stream live football from the Premier League, Champions League, La Liga, Serie A and more — in HD, on any device.</p>
+    <div class="hero-btns">
+      <button class="btn-large btn-lg-primary" onclick="scrollToSection(event,'matches')">▶ Watch Live</button>
+      <button class="btn-large btn-lg-ghost" onclick="scrollToSection(event,'plans')">View Plans</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><h3>20+</h3><p>Leagues</p></div>
+      <div class="hero-stat"><h3>HD</h3><p>Quality</p></div>
+      <div class="hero-stat"><h3>4K</h3><p>Pro Plan</p></div>
+      <div class="hero-stat"><h3>24/7</h3><p>Support</p></div>
+    </div>
+  </div>
+
+  <div class="hero-mockup">
+    <div class="mockup-card">
+      <div class="mockup-screen">
+        <div class="mockup-screen-bg"></div>
+        <svg class="field-lines" viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+          <rect x="20" y="20" width="600" height="320" rx="4" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
+          <line x1="320" y1="20" x2="320" y2="340" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+          <circle cx="320" cy="180" r="60" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+          <rect x="20" y="120" width="80" height="120" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1.5"/>
+          <rect x="540" y="120" width="80" height="120" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1.5"/>
+          <rect x="20" y="150" width="35" height="60" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1.5"/>
+          <rect x="585" y="150" width="35" height="60" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1.5"/>
+          <circle cx="320" cy="180" r="4" fill="rgba(255,255,255,0.3)"/>
+        </svg>
+        <div class="mockup-live-badge">
+          <span style="width:6px;height:6px;background:#fff;border-radius:50%;animation:pulse 1.2s infinite;display:inline-block;"></span>
+          LIVE
+        </div>
+        <div class="mockup-score">
+          <div class="teams">
+            <span>MAN CITY</span>
+            <div style="width:1px;height:20px;background:rgba(255,255,255,0.2);"></div>
+            <span>ARSENAL</span>
+          </div>
+          <div class="score" id="heroScore">2 — 1</div>
+          <div class="meta" id="heroMinute">67' · Premier League</div>
+        </div>
+      </div>
+      <div class="mockup-meta">
+        <span>🔴 128,430 watching</span>
+        <span class="mockup-viewers">HD · 1080p</span>
+        <span>67:24</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ TICKER ══ -->
+<div class="ticker">
+  <div class="ticker-track" id="tickerTrack">
+    <span>⚽ Man City 2–1 Arsenal · 67'</span>
+    <span>⚽ Barcelona 0–0 Real Madrid · 34'</span>
+    <span>⚽ Bayern 3–1 Dortmund · FT</span>
+    <span>⚽ PSG 1–2 Lyon · 82'</span>
+    <span>⚽ Liverpool 1–0 Chelsea · 45'</span>
+    <span>⚽ Inter 2–2 AC Milan · 55'</span>
+    <span>⚽ Juventus 1–3 Roma · FT</span>
+    <span>⚽ Atletico 0–1 Sevilla · 71'</span>
+    <!-- duplicate for infinite scroll -->
+    <span>⚽ Man City 2–1 Arsenal · 67'</span>
+    <span>⚽ Barcelona 0–0 Real Madrid · 34'</span>
+    <span>⚽ Bayern 3–1 Dortmund · FT</span>
+    <span>⚽ PSG 1–2 Lyon · 82'</span>
+    <span>⚽ Liverpool 1–0 Chelsea · 45'</span>
+    <span>⚽ Inter 2–2 AC Milan · 55'</span>
+    <span>⚽ Juventus 1–3 Roma · FT</span>
+    <span>⚽ Atletico 0–1 Sevilla · 71'</span>
+  </div>
+</div>
+
+<!-- ══ LIVE MATCHES ══ -->
+<section id="matches">
+  <div class="section-header">
+    <div class="section-label">On Now</div>
+    <h2>Live & Upcoming<br>Matches</h2>
+    <p>Watch the biggest games in football — live or on demand.</p>
+  </div>
+
+  <div class="filter-bar" id="filterBar">
+    <button class="filter-btn active" onclick="filterMatches(this,'all')">All</button>
+    <button class="filter-btn" onclick="filterMatches(this,'live')">🔴 Live</button>
+    <button class="filter-btn" onclick="filterMatches(this,'upcoming')">🕐 Upcoming</button>
+    <button class="filter-btn" onclick="filterMatches(this,'finished')">✓ Finished</button>
+    <button class="filter-btn" onclick="filterMatches(this,'epl')">Premier League</button>
+    <button class="filter-btn" onclick="filterMatches(this,'ucl')">Champions League</button>
+    <button class="filter-btn" onclick="filterMatches(this,'laliga')">La Liga</button>
+  </div>
+
+  <div class="matches-grid" id="matchesGrid"></div>
+</section>
+
+<!-- ══ LEAGUES ══ -->
+<section id="leagues">
+  <div class="section-header">
+    <div class="section-label">Coverage</div>
+    <h2>All Major<br>Leagues</h2>
+    <p>We cover 20+ competitions from around the world.</p>
+  </div>
+  <div class="leagues-grid" id="leaguesGrid"></div>
+</section>
+
+<!-- ══ PLANS ══ -->
+<section id="plans">
+  <div class="section-header">
+    <div class="section-label">Pricing</div>
+    <h2>Choose Your<br>Plan</h2>
+    <p>Flexible plans to suit every fan. Cancel anytime.</p>
+  </div>
+  <div class="plans-grid" id="plansGrid"></div>
+</section>
+
+<!-- ══ HOW IT WORKS ══ -->
+<section id="how">
+  <div class="section-header">
+    <div class="section-label">Simple</div>
+    <h2>Up & Watching<br>In 3 Steps</h2>
+  </div>
+  <div class="steps-grid">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h3>Create Account</h3>
+      <p>Sign up in seconds with your email — no credit card needed for the free tier.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h3>Pick a Plan</h3>
+      <p>Choose the plan that fits your needs. Upgrade, downgrade, or cancel anytime.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h3>Watch Live</h3>
+      <p>Stream instantly in HD or 4K on your phone, laptop, smart TV or tablet.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <h3>Never Miss a Goal</h3>
+      <p>Get notifications, highlights, and replays for every game you care about.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div class="logo">⚽ KickStream</div>
+      <p>The home of live football. Stream every match, every goal, every moment — wherever you are.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Watch</h4>
+      <ul>
+        <li><a href="#">Live Matches</a></li>
+        <li><a href="#">Replays</a></li>
+        <li><a href="#">Highlights</a></li>
+        <li><a href="#">Leagues</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <ul>
+        <li><a href="#">About Us</a></li>
+        <li><a href="#">Careers</a></li>
+        <li><a href="#">Blog</a></li>
+        <li><a href="#">Contact</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <ul>
+        <li><a href="#">Terms of Service</a></li>
+        <li><a href="#">Privacy Policy</a></li>
+        <li><a href="#">Cookie Policy</a></li>
+        <li><a href="#">Refund Policy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2026 KickStream. All rights reserved. Football streaming rights are licensed per region.</p>
+    <div class="footer-badges">
+      <div class="badge-ssl">🔒 SSL Secured</div>
+      <div class="badge-ssl">💳 PCI Compliant</div>
+    </div>
+  </div>
+</footer>
+
+<!-- ══ WATCH MODAL ══ -->
+<div class="modal-overlay" id="watchModal" onclick="handleModalClick(event,'watchModal')">
+  <div class="modal" style="position:relative;">
+    <div class="modal-close" onclick="closeModal('watchModal')">✕</div>
+    <div class="modal-video">
+      <div class="video-placeholder" id="videoPlaceholder">
+        <div class="play-btn-large" onclick="simulatePlay()">▶</div>
+        <h3 id="modalMatchTitle" style="font-family:var(--font-head);font-size:1.4rem;font-weight:900;text-transform:uppercase;"></h3>
+        <p style="color:var(--muted);font-size:0.85rem;" id="modalMatchInfo"></p>
+        <div id="videoNote" style="font-size:0.78rem;color:var(--muted);margin-top:8px;max-width:340px;text-align:center;"></div>
+      </div>
+    </div>
+    <div class="modal-info">
+      <div>
+        <div class="modal-match-name" id="modalMatchName"></div>
+        <div class="modal-match-meta" id="modalMatchMeta"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" onclick="closeModal('watchModal')" style="padding:8px 18px;border-radius:6px;">✕ Close</button>
+        <button class="btn-primary" onclick="openUpgrade()" style="padding:8px 18px;border-radius:6px;">⬆ Upgrade</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAYMENT MODAL ══ -->
+<div class="modal-overlay" id="paymentModal" onclick="handleModalClick(event,'paymentModal')">
+  <div class="payment-modal">
+    <div class="payment-header">
+      <h3>Complete Payment</h3>
+      <div class="modal-close" style="position:static;" onclick="closeModal('paymentModal')">✕</div>
+    </div>
+    <div class="payment-body">
+      <div class="plan-summary">
+        <div>
+          <div class="plan-summary-name" id="payPlanName">Pro Plan</div>
+          <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">Billed monthly · Cancel anytime</div>
+        </div>
+        <div class="plan-summary-price" id="payPlanPrice">$14.99</div>
+      </div>
+
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" placeholder="John Doe" id="payName"/>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" placeholder="john@email.com" id="payEmail"/>
+      </div>
+      <div class="form-group">
+        <label>Card Number</label>
+        <input type="text" placeholder="1234 5678 9012 3456" id="payCard" maxlength="19" oninput="formatCard(this)"/>
+        <div class="card-icons">
+          <span class="card-icon">VISA</span>
+          <span class="card-icon">MC</span>
+          <span class="card-icon">AMEX</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Expiry</label>
+          <input type="text" placeholder="MM / YY" id="payExpiry" maxlength="7" oninput="formatExpiry(this)"/>
+        </div>
+        <div class="form-group">
+          <label>CVV</label>
+          <input type="text" placeholder="•••" id="payCVV" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'')"/>
+        </div>
+      </div>
+
+      <button class="pay-btn" onclick="processPayment()">🔒 Pay & Activate Plan</button>
+      <div class="pay-secure">🔐 Payments are encrypted & secured by Stripe</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ AUTH MODAL ══ -->
+<div class="modal-overlay" id="authModal" onclick="handleModalClick(event,'authModal')">
+  <div class="auth-modal" id="authBox">
+    <div class="modal-close" style="position:absolute;top:16px;right:16px;" onclick="closeModal('authModal')">✕</div>
+    <h3 id="authTitle">Sign In</h3>
+    <p id="authSubtitle">Welcome back. Stream live football instantly.</p>
+
+    <div class="social-btns">
+      <button class="social-btn" onclick="socialLogin('Google')">🌐 Google</button>
+      <button class="social-btn" onclick="socialLogin('Facebook')">📘 Facebook</button>
+    </div>
+    <div class="auth-divider"><span>or continue with email</span></div>
+
+    <div id="registerFields" style="display:none;">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" placeholder="Your name" id="regName"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" placeholder="you@email.com" id="authEmail"/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" placeholder="••••••••" id="authPass"/>
+    </div>
+
+    <button class="pay-btn" id="authBtn" onclick="handleAuth()" style="background:var(--green);margin-top:8px;">Sign In</button>
+    <div class="auth-switch" id="authSwitch">
+      Don't have an account? <a href="#" onclick="toggleAuth(event)">Sign up free</a>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TOAST ══ -->
+<div class="toast" id="toast">
+  <div class="toast-icon" id="toastIcon">✅</div>
+  <div class="toast-text">
+    <strong id="toastTitle">Success</strong>
+    <span id="toastMsg">Done!</span>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   DATA
+════════════════════════════════════════ */
+const MATCHES = [
+  { id:1, home:'Manchester City', away:'Arsenal', homeEmoji:'🔵', awayEmoji:'🔴', score:'2 - 1', minute:"67'", league:'Premier League', tag:'epl', status:'live', premium:false, viewers:'128K', streamUrl:'' },
+  { id:2, home:'Barcelona', away:'Real Madrid', homeEmoji:'🔵', awayEmoji:'⚪', score:'0 - 0', minute:"34'", league:'La Liga', tag:'laliga', status:'live', premium:true, viewers:'341K', streamUrl:'' },
+  { id:3, home:'Bayern Munich', away:'Dortmund', homeEmoji:'🔴', awayEmoji:'🟡', score:'3 - 1', minute:'FT', league:'Bundesliga', tag:'bundesliga', status:'finished', premium:false, viewers:'89K', streamUrl:'' },
+  { id:4, home:'Liverpool', away:'Chelsea', homeEmoji:'🔴', awayEmoji:'🔵', score:'1 - 0', minute:"45'", league:'Premier League', tag:'epl', status:'live', premium:false, viewers:'212K', streamUrl:'' },
+  { id:5, home:'Inter Milan', away:'AC Milan', homeEmoji:'⚫', awayEmoji:'🔴', score:'2 - 2', minute:"55'", league:'Serie A', tag:'seriea', status:'live', premium:true, viewers:'176K', streamUrl:'' },
+  { id:6, home:'PSG', away:'Lyon', homeEmoji:'🔵', awayEmoji:'🔵', score:'1 - 2', minute:"82'", league:'Ligue 1', tag:'ligue1', status:'live', premium:true, viewers:'98K', streamUrl:'' },
+  { id:7, home:'Man United', away:'Tottenham', homeEmoji:'🔴', awayEmoji:'⚪', score:'', minute:'Today 20:00', league:'Premier League', tag:'epl', status:'upcoming', premium:false, viewers:'', streamUrl:'' },
+  { id:8, home:'Real Madrid', away:'Juventus', homeEmoji:'⚪', awayEmoji:'⚪', score:'', minute:'Tomorrow 21:00', league:'Champions League', tag:'ucl', status:'upcoming', premium:true, viewers:'', streamUrl:'' },
+  { id:9, home:'Chelsea', away:'Atletico Madrid', homeEmoji:'🔵', awayEmoji:'🔴', score:'', minute:'Tomorrow 19:45', league:'Champions League', tag:'ucl', status:'upcoming', premium:true, viewers:'', streamUrl:'' },
+  { id:10, home:'Napoli', away:'Lazio', homeEmoji:'🔵', awayEmoji:'🔵', score:'2 - 0', minute:'FT', league:'Serie A', tag:'seriea', status:'finished', premium:false, viewers:'67K', streamUrl:'' },
+  { id:11, home:'Atletico Madrid', away:'Sevilla', homeEmoji:'🔴', awayEmoji:'⚪', score:'0 - 1', minute:"71'", league:'La Liga', tag:'laliga', status:'live', premium:false, viewers:'115K', streamUrl:'' },
+  { id:12, home:'Dortmund', away:'RB Leipzig', homeEmoji:'🟡', awayEmoji:'🔴', score:'', minute:'Sat 17:30', league:'Bundesliga', tag:'bundesliga', status:'upcoming', premium:false, viewers:'', streamUrl:'' },
+];
+
+const LEAGUES = [
+  { name:'Premier League', icon:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', count:'10 live' },
+  { name:'Champions League', icon:'⭐', count:'4 live' },
+  { name:'La Liga', icon:'🇪🇸', count:'6 live' },
+  { name:'Serie A', icon:'🇮🇹', count:'5 live' },
+  { name:'Bundesliga', icon:'🇩🇪', count:'4 live' },
+  { name:'Ligue 1', icon:'🇫🇷', count:'5 live' },
+  { name:'MLS', icon:'🇺🇸', count:'3 live' },
+  { name:'Eredivisie', icon:'🇳🇱', count:'2 live' },
+  { name:'Primeira Liga', icon:'🇵🇹', count:'2 live' },
+  { name:'Scottish Prem', icon:'🏴󠁧󠁢󠁳󠁣󠁴󠁿', count:'1 live' },
+];
+
+const PLANS = [
+  {
+    name:'Free', price:'0', period:'forever', desc:'For the casual fan who wants a taste.',
+    features:['2 free matches per day','Standard definition (480p)','Mobile & web access','Match scores & stats'],
+    missing:['HD / 4K streaming','Premium matches','Multiple devices','No ads'],
+    btn:'Start Free', style:'ghost', featured:false
+  },
+  {
+    name:'Fan', price:'7.99', period:'/month', desc:'Perfect for dedicated fans on a budget.',
+    features:['All matches included','HD streaming (1080p)','Up to 2 devices','Match replays & highlights','Basic stats dashboard'],
+    missing:['4K Ultra HD','Multi-view','Offline downloads'],
+    btn:'Get Fan Plan', style:'ghost', featured:false
+  },
+  {
+    name:'Pro', price:'14.99', period:'/month', desc:'The full experience — nothing missed.',
+    features:['Everything in Fan','4K Ultra HD streaming','Up to 5 devices','Multi-view (watch 4 at once)','Offline downloads','Advanced stats & analytics','Priority support'],
+    missing:[],
+    btn:'Get Pro Plan', style:'primary', featured:true, badge:'Most Popular'
+  },
+  {
+    name:'Club', price:'39.99', period:'/month', desc:'For pubs, clubs & commercial venues.',
+    features:['Everything in Pro','Unlimited devices','Commercial license','Dedicated account manager','SLA support (99.9% uptime)','Custom branding'],
+    missing:[],
+    btn:'Contact Sales', style:'ghost', featured:false
+  },
+];
+
+/* ════════════════════════════════════════
+   STATE
+════════════════════════════════════════ */
+let currentUser = null;
+let currentFilter = 'all';
+let authMode = 'login';
+let selectedPlan = null;
+let liveScores = {};
+
+/* ════════════════════════════════════════
+   RENDER MATCHES
+════════════════════════════════════════ */
+function renderMatches(filter = 'all') {
+  const grid = document.getElementById('matchesGrid');
+  let list = MATCHES;
+  if (filter !== 'all') {
+    if (['live','upcoming','finished'].includes(filter)) {
+      list = MATCHES.filter(m => m.status === filter);
+    } else {
+      list = MATCHES.filter(m => m.tag === filter);
+    }
+  }
+  grid.innerHTML = list.map(m => matchCard(m)).join('');
+}
+
+function matchCard(m) {
+  const statusMap = { live: 'badge-live', upcoming: 'badge-upcoming', finished: 'badge-finished' };
+  const statusLabel = { live: '● LIVE', upcoming: '⏱ UPCOMING', finished: '✓ FT' };
+  const isLive = m.status === 'live';
+  const isUpcoming = m.status === 'upcoming';
+  const canWatch = !m.premium || (currentUser && currentUser.plan !== 'free');
+
+  const score = liveScores[m.id] ? liveScores[m.id].score : m.score;
+  const minute = liveScores[m.id] ? liveScores[m.id].minute : m.minute;
+
+  return `
+    <div class="match-card" onclick="openMatch(${m.id})">
+      <div class="match-thumb">
+        <div class="match-thumb-bg"></div>
+        <svg class="match-field-svg" viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+          <rect x="10" y="10" width="300" height="160" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="1.5"/>
+          <line x1="160" y1="10" x2="160" y2="170" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+          <circle cx="160" cy="90" r="32" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+          <rect x="10" y="60" width="45" height="60" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+          <rect x="265" y="60" width="45" height="60" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+        </svg>
+        <div class="match-status-badge ${statusMap[m.status]}">${statusLabel[m.status]}</div>
+        <div class="match-score-overlay">
+          <div class="teams-row">
+            <div class="team-badge">${m.homeEmoji}</div>
+            <span style="font-size:0.85rem;">${m.home.split(' ').pop()}</span>
+            <span style="color:var(--muted);font-size:0.75rem;">vs</span>
+            <span style="font-size:0.85rem;">${m.away.split(' ').pop()}</span>
+            <div class="team-badge">${m.awayEmoji}</div>
+          </div>
+          ${!isUpcoming ? `<div class="scoreline">${score}</div>` : `<div style="font-size:0.8rem;color:var(--muted);margin:8px 0;">${minute}</div>`}
+          ${isLive ? `<div style="font-size:0.78rem;color:var(--muted);">${minute}</div>` : ''}
+        </div>
+        ${m.premium ? `<div style="position:absolute;top:10px;left:10px;background:rgba(255,214,0,0.15);border:1px solid rgba(255,214,0,0.3);padding:3px 8px;border-radius:4px;font-size:0.68rem;font-weight:700;color:var(--gold);">⭐ PREMIUM</div>` : ''}
+      </div>
+      <div class="match-info">
+        <div class="match-league">${m.league}</div>
+        <div class="match-title">${m.home} vs ${m.away}</div>
+        <div class="match-footer">
+          <div>
+            ${isLive ? `<div class="viewers-count">👁 ${m.viewers} watching</div>` : `<div class="match-time">🕐 ${minute}</div>`}
+          </div>
+          <button class="watch-btn ${canWatch ? '' : 'locked'}" onclick="event.stopPropagation();openMatch(${m.id})">
+            ${canWatch ? (isUpcoming ? 'Set Reminder' : '▶ Watch') : '🔒 Unlock'}
+          </button>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ════════════════════════════════════════
+   RENDER LEAGUES
+════════════════════════════════════════ */
+function renderLeagues() {
+  document.getElementById('leaguesGrid').innerHTML = LEAGUES.map(l => `
+    <div class="league-card" onclick="filterMatches(null,'${l.name.toLowerCase().replace(/ /g,'')}')">
+      <div class="league-icon">${l.icon}</div>
+      <div class="league-name">${l.name}</div>
+      <div class="league-count">${l.count}</div>
+    </div>`).join('');
+}
+
+/* ════════════════════════════════════════
+   RENDER PLANS
+════════════════════════════════════════ */
+function renderPlans() {
+  document.getElementById('plansGrid').innerHTML = PLANS.map(p => `
+    <div class="plan-card ${p.featured ? 'featured' : ''}">
+      ${p.badge ? `<div class="plan-badge-top">${p.badge}</div>` : ''}
+      <div class="plan-name">${p.name}</div>
+      <div class="plan-price">
+        <sup>$</sup>${p.price}<span>${p.period}</span>
+      </div>
+      <div class="plan-desc">${p.desc}</div>
+      <ul class="plan-features">
+        ${p.features.map(f => `<li>${f}</li>`).join('')}
+        ${p.missing.map(f => `<li class="no">${f}</li>`).join('')}
+      </ul>
+      <button class="btn-plan btn-plan-${p.style}" onclick="choosePlan('${p.name}','$${p.price}${p.period}')">
+        ${p.btn}
+      </button>
+    </div>`).join('');
+}
+
+/* ════════════════════════════════════════
+   MATCH MODAL
+════════════════════════════════════════ */
+function openMatch(id) {
+  const m = MATCHES.find(x => x.id === id);
+  if (!m) return;
+
+  const canWatch = !m.premium || (currentUser && currentUser.plan !== 'free');
+
+  if (!currentUser) {
+    openAuth('login');
+    showToast('ℹ️','Sign In Required','Please sign in to watch matches.');
+    return;
+  }
+
+  if (!canWatch) {
+    showToast('🔒','Premium Required','Upgrade your plan to watch this match.');
+    openUpgrade();
+    return;
+  }
+
+  document.getElementById('modalMatchTitle').textContent = `${m.home} vs ${m.away}`;
+  document.getElementById('modalMatchName').textContent = `${m.home} vs ${m.away}`;
+  document.getElementById('modalMatchInfo').textContent = `${m.league} · ${m.status === 'live' ? m.minute + ' · LIVE' : m.minute}`;
+  document.getElementById('modalMatchMeta').textContent = `${m.league} · HD Stream · ${m.viewers ? m.viewers + ' watching' : 'Starting soon'}`;
+  document.getElementById('videoNote').textContent = m.streamUrl
+    ? 'Stream will load automatically.'
+    : 'Connect your live stream URL in the admin panel to broadcast this match.';
+
+  document.getElementById('watchModal').classList.add('open');
+}
+
+function simulatePlay() {
+  const note = document.getElementById('videoNote');
+  const btn = document.querySelector('.play-btn-large');
+  btn.innerHTML = '⏸';
+  note.textContent = '▶ Stream is live — connect your CDN/broadcast source to stream real matches.';
+  showToast('▶️','Stream Started','Your match is now playing!');
+}
+
+/* ════════════════════════════════════════
+   AUTH
+════════════════════════════════════════ */
+function openAuth(mode) {
+  authMode = mode;
+  const isLogin = mode === 'login';
+  document.getElementById('authTitle').textContent = isLogin ? 'Sign In' : 'Create Account';
+  document.getElementById('authSubtitle').textContent = isLogin ? 'Welcome back. Stream live football instantly.' : 'Join millions of football fans worldwide.';
+  document.getElementById('authBtn').textContent = isLogin ? 'Sign In' : 'Create Account';
+  document.getElementById('authSwitch').innerHTML = isLogin
+    ? `Don't have an account? <a href="#" onclick="toggleAuth(event)">Sign up free</a>`
+    : `Already have an account? <a href="#" onclick="toggleAuth(event)">Sign in</a>`;
+  document.getElementById('registerFields').style.display = isLogin ? 'none' : 'block';
+  document.getElementById('authModal').classList.add('open');
+}
+
+function toggleAuth(e) {
+  e.preventDefault();
+  openAuth(authMode === 'login' ? 'register' : 'login');
+}
+
+function handleAuth() {
+  const email = document.getElementById('authEmail').value.trim();
+  const pass = document.getElementById('authPass').value;
+  if (!email || !pass) { showToast('⚠️','Missing Fields','Please fill in all fields.'); return; }
+
+  const name = authMode === 'register' ? (document.getElementById('regName').value || email.split('@')[0]) : (email.split('@')[0]);
+  loginUser({ name, email, plan: 'free' });
+  closeModal('authModal');
+  showToast('✅', authMode === 'login' ? 'Welcome back!' : 'Account created!', `Signed in as ${name}`);
+}
+
+function socialLogin(provider) {
+  const name = provider === 'Google' ? 'Google User' : 'Facebook User';
+  loginUser({ name, email: `user@${provider.toLowerCase()}.com`, plan: 'free' });
+  closeModal('authModal');
+  showToast('✅','Signed In',`Connected via ${provider}`);
+}
+
+function loginUser(user) {
+  currentUser = user;
+  document.getElementById('guestNav').style.display = 'none';
+  document.getElementById('userNav').style.display = 'flex';
+  document.getElementById('userName').textContent = user.name.split(' ')[0];
+  document.getElementById('userAvatar').textContent = user.name[0].toUpperCase();
+  document.getElementById('userPlanChip').textContent = user.plan.charAt(0).toUpperCase() + user.plan.slice(1);
+  renderMatches(currentFilter);
+}
+
+function logout() {
+  currentUser = null;
+  document.getElementById('guestNav').style.display = 'flex';
+  document.getElementById('userNav').style.display = 'none';
+  renderMatches(currentFilter);
+  showToast('👋','Signed Out','See you next match!');
+}
+
+/* ════════════════════════════════════════
+   PLANS / PAYMENT
+════════════════════════════════════════ */
+function choosePlan(name, price) {
+  if (!currentUser) { openAuth('register'); return; }
+  selectedPlan = { name, price };
+  document.getElementById('payPlanName').textContent = name + ' Plan';
+  document.getElementById('payPlanPrice').textContent = price;
+  document.getElementById('paymentModal').classList.add('open');
+}
+
+function openUpgrade() {
+  closeModal('watchModal');
+  scrollToSection(null, 'plans');
+  showToast('⬆️','Upgrade Required','Choose a plan below to unlock all matches.');
+}
+
+function processPayment() {
+  const name = document.getElementById('payName').value.trim();
+  const email = document.getElementById('payEmail').value.trim();
+  const card = document.getElementById('payCard').value.trim();
+  const expiry = document.getElementById('payExpiry').value.trim();
+  const cvv = document.getElementById('payCVV').value.trim();
+  if (!name || !email || card.length < 19 || expiry.length < 7 || cvv.length < 3) {
+    showToast('⚠️','Incomplete Details','Please fill in all payment fields correctly.'); return;
+  }
+  const btn = document.querySelector('.pay-btn');
+  btn.textContent = '⏳ Processing...';
+  btn.disabled = true;
+  setTimeout(() => {
+    btn.textContent = '🔒 Pay & Activate Plan';
+    btn.disabled = false;
+    if (currentUser && selectedPlan) {
+      const planName = selectedPlan.name.toLowerCase().replace(' plan','');
+      currentUser.plan = planName;
+      document.getElementById('userPlanChip').textContent = selectedPlan.name.replace(' Plan','');
+    }
+    closeModal('paymentModal');
+    showToast('🎉','Payment Successful!',`Your ${selectedPlan ? selectedPlan.name : 'plan'} is now active. Enjoy the matches!`);
+    renderMatches(currentFilter);
+  }, 2000);
+}
+
+function formatCard(el) {
+  let v = el.value.replace(/\D/g,'').substring(0,16);
+  el.value = v.match(/.{1,4}/g)?.join(' ') || v;
+}
+function formatExpiry(el) {
+  let v = el.value.replace(/\D/g,'').substring(0,4);
+  if (v.length >= 3) v = v.substring(0,2) + ' / ' + v.substring(2);
+  el.value = v;
+}
+
+/* ════════════════════════════════════════
+   FILTER
+════════════════════════════════════════ */
+function filterMatches(btn, filter) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderMatches(filter);
+}
+
+/* ════════════════════════════════════════
+   MODAL HELPERS
+════════════════════════════════════════ */
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+function handleModalClick(e, id) {
+  if (e.target === document.getElementById(id)) closeModal(id);
+}
+
+/* ════════════════════════════════════════
+   TOAST
+════════════════════════════════════════ */
+let toastTimer;
+function showToast(icon, title, msg) {
+  document.getElementById('toastIcon').textContent = icon;
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastMsg').textContent = msg;
+  const toast = document.getElementById('toast');
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 4000);
+}
+
+/* ════════════════════════════════════════
+   NAV
+════════════════════════════════════════ */
+function toggleMenu() {
+  document.getElementById('navLinks').classList.toggle('open');
+}
+function scrollToSection(e, id) {
+  if (e) e.preventDefault();
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ════════════════════════════════════════
+   LIVE SCORE SIMULATION
+════════════════════════════════════════ */
+function simulateLiveScores() {
+  MATCHES.filter(m => m.status === 'live').forEach(m => {
+    if (!liveScores[m.id]) {
+      const parts = m.score.split(' - ');
+      liveScores[m.id] = { score: m.score, homeGoals: parseInt(parts[0]), awayGoals: parseInt(parts[1]), minute: parseInt(m.minute) };
+    }
+    const s = liveScores[m.id];
+    s.minute = Math.min(s.minute + 1, 90);
+    // Random goal event
+    if (Math.random() < 0.015) {
+      const isHome = Math.random() > 0.5;
+      if (isHome) s.homeGoals++; else s.awayGoals++;
+      s.score = `${s.homeGoals} - ${s.awayGoals}`;
+      const match = MATCHES.find(x => x.id === m.id);
+      showToast('⚽','GOAL!',`${isHome ? match.home : match.away} score! ${s.score}`);
+    }
+    s.minute_str = s.minute + "'";
+    if (s.minute >= 90) { m.status = 'finished'; s.minute_str = 'FT'; }
+    liveScores[m.id] = { ...s, minute: s.minute_str };
+  });
+
+  // Update hero score
+  const heroM = liveScores[1];
+  if (heroM) {
+    document.getElementById('heroScore').textContent = heroM.score;
+    document.getElementById('heroMinute').textContent = (heroM.minute_str || heroM.minute) + ' · Premier League';
+  }
+
+  renderMatches(currentFilter);
+}
+
+/* ════════════════════════════════════════
+   INIT
+════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  renderMatches('all');
+  renderLeagues();
+  renderPlans();
+  setInterval(simulateLiveScores, 8000);
+
+  // Keyboard close modals
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      ['watchModal','paymentModal','authModal'].forEach(closeModal);
+    }
+  });
+});
+</script>
+</body>
+</html>
